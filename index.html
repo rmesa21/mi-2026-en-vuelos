@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mi año en vuelos · Wrapped de aviación</title>
+<title>Mi 2026 en vuelos · Wrapped de aviación</title>
 <meta name="description" content="Apunta tus vuelos del año y consigue tarjetas para compartir. Gratis, sin registro, todo en tu navegador.">
 <style>
 :root{--bg:#0b1020;--card:#141b34;--line:#26305a;--txt:#eef1ff;--mut:#98a2d3;--acc:#7cf0c4;--acc2:#ffd166}
@@ -58,7 +58,7 @@ footer a{color:var(--acc)}
 <body>
 <main>
   <span class="tag">Gratis · sin registro · tus datos no salen de tu navegador</span>
-  <h1>Tu año en <span>vuelos</span></h1>
+  <h1>Mi 2026 en <span>vuelos</span></h1>
   <p class="lead">Apunta los vuelos que has hecho y te preparo tarjetas verticales para compartir: kilómetros, vueltas al mundo, sellos de aerolíneas y países.</p>
 
   <section class="panel" id="addpanel">
@@ -368,9 +368,9 @@ function wrap(ctx,s,x,y,maxW,lh,o){
   if(line) ctx.fillText(line,x,yy); ctx.restore(); return yy;
 }
 function frame(ctx,S,label,accent){
-  txt(ctx,"✈  TU AÑO EN VUELOS",M,130,{size:30,w:800,color:accent,ls:4});
+  txt(ctx,"✈  MI 2026 EN VUELOS",M,130,{size:30,w:800,color:accent,ls:4});
   txt(ctx,S.year,W-M,130,{size:30,w:800,color:"#ffffff99",align:"right",ls:4});
-  txt(ctx,"#MiAñoEnVuelos",W/2,H-70,{size:28,w:600,color:"#ffffff80",align:"center",ls:2});
+  txt(ctx,"#Mi2026EnVuelos",W/2,H-70,{size:28,w:600,color:"#ffffff80",align:"center",ls:2});
   if(label) txt(ctx,label,M,300,{size:40,w:700,color:"#ffffffcc",ls:3});
 }
 function plane(ctx,x,y,s,rot,color){

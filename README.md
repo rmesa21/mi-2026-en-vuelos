@@ -1,4 +1,4 @@
-# Mi año en vuelos
+# Mi 2026 en vuelos
 
 Wrapped de vuelos gratis, sin registro y sin servidor: apuntas tus vuelos (fecha, origen, destino, aerolínea) y genera 8 tarjetas verticales de 1080×1920 para compartir: kilómetros, vueltas al mundo, sellos de aerolíneas, países, mapa y récords.
 
