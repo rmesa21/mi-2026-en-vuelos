@@ -50,9 +50,10 @@ p.lead{color:var(--mut);font-size:clamp(16px,1.5vw,18px);margin:14px 0 0;max-wid
 @media(max-width:1180px){.art{margin-left:22px;margin-right:22px}}
 .art{position:relative}
 .art svg{display:block;width:100%;height:auto;aspect-ratio:2500/675;min-height:180px}
-.art svg.night{display:none;position:absolute;inset:0;height:100%;min-height:0;aspect-ratio:auto;pointer-events:none}
-.nav-g .halo{fill:#35ff74;opacity:.55}.nav-g .core{fill:#dcffe6}
-.nav-r .halo{fill:#ff3426;opacity:.55}.nav-r .core{fill:#ffd9d4}
+.art svg.night{display:block;position:absolute;inset:0;height:100%;min-height:0;aspect-ratio:auto;pointer-events:none}
+.nav-g .halo{fill:#1fd45c;opacity:.4}.nav-g .core{fill:#0f9a42}
+.nav-r .halo{fill:#ff3426;opacity:.6}.nav-r .core{fill:#d0281b}
+.night .strobe,.night .beacon,.night .land{display:none}
 .nav{animation:nav 1.8s ease-in-out infinite alternate}.nav-r{animation-delay:-.9s}
 @keyframes nav{from{opacity:1}to{opacity:.45}}
 .land{mix-blend-mode:screen}.land .halo{fill:#fff4d6;opacity:.85}.land .core{fill:#fff}
@@ -142,6 +143,9 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:v
   html[data-theme=dark] .art{background:#1c1916}
   html[data-theme=dark] .art svg{background:#f3ead8;filter:invert(1) hue-rotate(180deg) brightness(1.18) contrast(1.05)}
   html[data-theme=dark] .art svg.night{display:block;background:none;filter:none}
+  html[data-theme=dark] .night .strobe,html[data-theme=dark] .night .beacon,html[data-theme=dark] .night .land{display:inline}
+  html[data-theme=dark] .nav-g .halo{fill:#35ff74;opacity:.55}html[data-theme=dark] .nav-g .core{fill:#dcffe6}
+  html[data-theme=dark] .nav-r .halo{fill:#ff3426;opacity:.55}html[data-theme=dark] .nav-r .core{fill:#ffd9d4}
   html[data-theme=dark] .gust{opacity:.6}
   html[data-theme=dark] .ln.hair{opacity:1}
   html[data-theme=dark] .cloud .ln{stroke-width:2}
@@ -158,6 +162,9 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:v
   html:not([data-theme=light]) .art{background:#1c1916}
   html:not([data-theme=light]) .art svg{background:#f3ead8;filter:invert(1) hue-rotate(180deg) brightness(1.18) contrast(1.05)}
   html:not([data-theme=light]) .art svg.night{display:block;background:none;filter:none}
+  html:not([data-theme=light]) .night .strobe,html:not([data-theme=light]) .night .beacon,html:not([data-theme=light]) .night .land{display:inline}
+  html:not([data-theme=light]) .nav-g .halo{fill:#35ff74;opacity:.55}html:not([data-theme=light]) .nav-g .core{fill:#dcffe6}
+  html:not([data-theme=light]) .nav-r .halo{fill:#ff3426;opacity:.55}html:not([data-theme=light]) .nav-r .core{fill:#ffd9d4}
   html:not([data-theme=light]) .gust{opacity:.6}
   html:not([data-theme=light]) .ln.hair{opacity:1}
   html:not([data-theme=light]) .cloud .ln{stroke-width:2}
