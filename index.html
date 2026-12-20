@@ -533,6 +533,88 @@ function arcPts(a,b,n){
   return out;
 }
 
+
+/* ===== Sellos ===== */
+// Colores corporativos aproximados [tinta, acento]; sin logotipos (son marcas registradas).
+const AIRLINE_COLORS = {IB:["#c8102e","#f2b200"],I2:["#c8102e","#f2b200"],VY:["#4a4a49","#ffcc00"],UX:["#0b2b87","#5fa8dc"],FR:["#073590","#f1c933"],
+  U2:["#e35205","#ff6600"],BA:["#075aaa","#eb2226"],LH:["#05164d","#ffad00"],AF:["#002157","#e2001a"],KL:["#0077b3","#00a1de"],LX:["#d0021b","#d0021b"],
+  TP:["#d6001c","#00a651"],AZ:["#1b3c8f","#3a7bd5"],EK:["#d71921","#b8975a"],QR:["#5c0632","#a7a9ac"],EY:["#8c6d2f","#bd8b13"],TK:["#c8102e","#c8102e"],
+  AA:["#0078d2","#c30019"],DL:["#003366","#c01933"],UA:["#005daa","#002244"],AM:["#0b2343","#5b8db8"],AV:["#da291c","#da291c"],LA:["#1b0088","#e8114b"],
+  W6:["#c6007e","#06038d"],DY:["#d81939","#003251"],EI:["#006272","#00a88e"],SQ:["#0a1e3f","#f99f1c"],CX:["#006564","#006564"],JL:["#cc0000","#cc0000"],AC:["#d22630","#d22630"]};
+const STAMP_INKS = ["#1f4e8c","#a3242b","#2f6b3a","#5b3a8a","#8a5a1e","#2a2420","#b5561c","#226b78"];
+const stampCache = new Map();
+function grunge(c, seed){
+  // textura de tinta: motas sin tinta y bordes irregulares
+  const g = c.getContext("2d"), R = rnd(seed);
+  g.save(); g.globalCompositeOperation = "destination-out";
+  for(let k=0;k<420;k++){ g.globalAlpha = .35 + R()*.6; g.beginPath(); g.arc(R()*c.width, R()*c.height, .6 + R()*2.4, 0, Math.PI*2); g.fill(); }
+  for(let k=0;k<5;k++){ g.globalAlpha = .18; g.lineWidth = 6 + R()*12; g.beginPath(); const y = R()*c.height; g.moveTo(0,y); g.lineTo(c.width, y + (R()-.5)*60); g.stroke(); }
+  g.restore();
+}
+function arcText(g, text, r, mid, size, top){
+  g.save(); g.font = `500 ${size}px ${MONO}`; g.textAlign = "center"; g.textBaseline = "middle";
+  const ws = [...text].map(ch => g.measureText(ch).width + size*.12), tot = ws.reduce((a,b)=>a+b,0);
+  let ang = mid - (top ? 1 : -1) * tot/r/2;
+  [...text].forEach((ch,i) => { const a = ang + (top ? 1 : -1) * ws[i]/r/2;
+    g.save(); g.rotate(a); g.translate(0, top ? -r : r); g.fillText(ch, 0, 0); g.restore(); ang += (top ? 1 : -1) * ws[i]/r; });
+  g.restore();
+}
+function airlineStamp(a){
+  const key = "A|" + a.name + "|" + a.n; if(stampCache.has(key)) return stampCache.get(key);
+  const [ink, acc] = AIRLINE_COLORS[a.code] || [STAMP_COLORS[hash(a.name)%STAMP_COLORS.length], STAMP_COLORS[hash(a.name+"b")%STAMP_COLORS.length]];
+  const c = document.createElement("canvas"); c.width = c.height = 290; const g = c.getContext("2d"), r = 128;
+  g.translate(145,145); g.strokeStyle = ink; g.fillStyle = ink;
+  g.lineWidth = 9; g.beginPath(); g.arc(0,0,r,0,Math.PI*2); g.stroke();
+  g.lineWidth = 2.5; g.beginPath(); g.arc(0,0,r-14,0,Math.PI*2); g.stroke();
+  g.beginPath(); g.arc(0,0,r-58,0,Math.PI*2); g.stroke();
+  g.save(); g.globalAlpha = .9; g.fillStyle = acc; g.beginPath(); g.arc(0,0,r-63,0,Math.PI*2); g.fill(); g.restore();
+  g.save(); g.globalAlpha = .55; g.fillStyle = "#fffaf0"; g.beginPath(); g.arc(0,0,r-63,0,Math.PI*2); g.fill(); g.restore();
+  let name = a.name.toUpperCase(), size = 26; g.font = `500 ${size}px ${MONO}`;
+  while(g.measureText(name).width > (r-36)*2.6 && size > 15){ size -= 1; g.font = `500 ${size}px ${MONO}`; }
+  g.fillStyle = ink; arcText(g, name, r-36, 0, size, true);
+  arcText(g, `✈ ${a.n} ${a.n===1?"VUELO":"VUELOS"} ✈`, r-36, 0, 22, false);
+  g.font = `400 ${a.code.length>2?74:88}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = ink; g.fillText(a.code, 0, 6);
+  grunge(c, hash(a.name)); stampCache.set(key, c); return c;
+}
+const MES = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+function firstArrival(cc, list){
+  const into = list.filter(f => (byIata.get(f.t)||[])[3] === cc), use = into.length ? into : list.filter(f => (byIata.get(f.o)||[])[3] === cc);
+  const d = use.map(f => f.d).sort((x,y)=>sortKey(x).localeCompare(sortKey(y)))[0] || "";
+  if(!d || isYearOnly(d)) return d;
+  const [y,m,dd] = d.split("-"); return `${dd} ${MES[+m-1]} ${y}`;
+}
+function countryStamp(cc, date){
+  const key = "C|" + cc + "|" + date; if(stampCache.has(key)) return stampCache.get(key);
+  const ink = STAMP_INKS[hash(cc)%STAMP_INKS.length], shape = hash(cc+"s")%3, name = countryName(cc).toUpperCase();
+  const c = document.createElement("canvas"); c.width = 300; c.height = 250; const g = c.getContext("2d");
+  g.translate(150,125); g.strokeStyle = ink; g.fillStyle = ink; g.textAlign = "center"; g.textBaseline = "middle";
+  const fit = (t, size, maxW, font) => { let z = size; g.font = font(z); while(g.measureText(t).width > maxW && z > 12){ z--; g.font = font(z); } return z; };
+  const mono = z => `500 ${z}px ${MONO}`, serif = z => `400 ${z}px ${FONT}`;
+  if(shape === 0){              // rectangular, doble borde
+    g.lineWidth = 6; g.beginPath(); g.roundRect(-135,-98,270,196,10); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.roundRect(-123,-86,246,172,6); g.stroke();
+    fit(name, 26, 220, mono); g.fillText(name, 0, -58);
+    g.beginPath(); g.moveTo(-110,-38); g.lineTo(110,-38); g.moveTo(-110,44); g.lineTo(110,44); g.stroke();
+    g.font = serif(84); g.fillText(cc, 0, 4);
+    g.font = mono(22); g.fillText(date ? `✈ ${date}` : "✈ ENTRADA", 0, 66);
+  } else if(shape === 1){       // ovalado
+    g.lineWidth = 6; g.beginPath(); g.ellipse(0,0,140,104,0,0,Math.PI*2); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.ellipse(0,0,126,90,0,0,Math.PI*2); g.stroke();
+    g.font = mono(19); g.fillText("ENTRADA · ARRIVAL", 0, -62);
+    fit(name, 26, 190, mono); g.fillText(name, 0, -30);
+    g.font = serif(76); g.fillText(cc, 0, 18);
+    g.font = mono(20); g.fillText(date || "✈", 0, 62);
+  } else {                      // circular con texto en arco
+    g.lineWidth = 6; g.beginPath(); g.arc(0,0,112,0,Math.PI*2); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.arc(0,0,98,0,Math.PI*2); g.stroke();
+    let z = 24; g.font = mono(z); while(g.measureText(name).width > 230 && z > 14){ z--; g.font = mono(z); }
+    arcText(g, name, 78, 0, z, true);
+    arcText(g, date || "ENTRADA", 78, 0, 19, false);
+    g.font = serif(80); g.fillText(cc, 0, 4);
+  }
+  grunge(c, hash(cc)); stampCache.set(key, c); return c;
+}
+
 const SLIDES = [
 /* 0 · Portada */
 (ctx,S)=>{
@@ -578,36 +660,33 @@ const SLIDES = [
   txt(ctx,fmt(list.length),M,540,{size:200,w:900});
   txt(ctx,list.length===1?"aerolínea":"aerolíneas",M+ (String(list.length).length>1?290:170),540,{size:64,w:800,color:"#2a2420cc"});
   if(!list.length){ txt(ctx,"No indicaste aerolíneas en tus vuelos",M,800,{size:44,w:600,color:"#2a242099",max:W-2*M}); return; }
-  const shown = list.slice(0,8), cols=2, cell=(W-2*M)/cols, r=120, top=730, rowH=300;
+  const shown = list.slice(0,8), cols=2, cell=(W-2*M)/cols, top=760, rowH=290;
   shown.forEach((a,i)=>{
-    const col=i%cols, row=Math.floor(i/cols), cx=M+cell*col+cell/2, cy=top+row*rowH;
-    const c = STAMP_COLORS[hash(a.name)%STAMP_COLORS.length], rot = ((hash(a.name+"r")%100)/100-.5)*.5;
+    const col=i%cols, row=Math.floor(i/cols), cx=M+cell*col+cell/2 + ((hash(a.name+"x")%40)-20), cy=top+row*rowH;
+    const rot = ((hash(a.name+"r")%100)/100-.5)*.45;
     const se = ap(0.7 + i*0.2, 0.35); if(se <= 0) return;
-    ctx.save(); ctx.translate(cx,cy-30); ctx.rotate(rot*(2-se)); ctx.scale(1+(1-se)*0.7, 1+(1-se)*0.7);
-    ctx.globalAlpha=se; ctx.strokeStyle=c; ctx.fillStyle=c; ctx.lineWidth=9; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.stroke();
-    ctx.globalAlpha=.14*se; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=.9*se;
-    ctx.lineWidth=3; ctx.setLineDash([3,11]); ctx.lineCap="round"; ctx.beginPath(); ctx.arc(0,0,r-24,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha=se;
-    txt(ctx,a.code,0,22,{size:a.code.length>2?72:88,w:900,color:c,align:"center",now:1});
-    txt(ctx,"×"+a.n,0,r-44,{size:34,w:800,color:c,align:"center",now:1});
-    ctx.restore();
-    ctx.save(); ctx.globalAlpha=se; txt(ctx,a.name,cx,cy+r-5,{size:32,w:600,color:"#2a2420dd",align:"center",max:cell-20,now:1}); ctx.restore();
+    const st = airlineStamp(a);
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(rot*(2-se)); const k = 1+(1-se)*0.7; ctx.scale(k,k); ctx.globalAlpha = se*0.93;
+    ctx.drawImage(st, -st.width/2, -st.height/2); ctx.restore();
   });
   if(list.length>8) txt(ctx,`+ ${list.length-8} más`,W/2,1805,{size:40,w:700,color:"#2a2420aa",align:"center"});
 },
 /* 4 · Países */
-(ctx,S)=>{
+(ctx,S,list)=>{
   bg(ctx,"#1a0a2e","#5a1456","#9a3b1c"); frame(ctx,S,"HAS PISADO","#9a3b1c");
   txt(ctx,fmt(S.countries.length),M,560,{size:230,w:900});
   txt(ctx,S.countries.length===1?"país":"países",M+(S.countries.length>9?340:200),560,{size:80,w:800,color:"#9a3b1c"});
-  const shown = S.countries.slice(0,12), top=720, rowH=118, colW=(W-2*M)/2;
+  const shown = S.countries.slice(0,9), cellW=(W-2*M)/3, top=700, rowH=360;
   shown.forEach((cc,i)=>{
-    const col=i%2,row=Math.floor(i/2), x=M+col*colW, y=top+row*rowH;
-    pill(ctx,x,y,colW-18,92,"#ebe0c9");
-    pill(ctx,x+12,y+14,86,64,"#9a3b1c");
-    txt(ctx,cc,x+55,y+60,{size:36,w:900,color:"#f3ead8",align:"center"});
-    txt(ctx,countryName(cc),x+116,y+60,{size:34,w:600,color:"#2a2420",max:colW-150});
+    const col=i%3, row=Math.floor(i/3);
+    const cx = M + cellW*col + cellW/2 + ((hash(cc+"x")%50)-25), cy = top + row*rowH + 170 + ((hash(cc+"y")%50)-25);
+    const rot = ((hash(cc+"r")%100)/100-.5)*.55;
+    const se = ap(0.7 + i*0.22, 0.3); if(se <= 0) return;
+    const st = countryStamp(cc, firstArrival(cc, list));
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(rot); const k = 1+(1-se)*0.9; ctx.scale(k,k); ctx.globalAlpha = se*0.9;
+    ctx.drawImage(st, -st.width/2, -st.height/2); ctx.restore();
   });
-  if(S.countries.length>12) txt(ctx,`+ ${S.countries.length-12} más`,W/2,top+6*rowH+40,{size:40,w:700,color:"#2a2420aa",align:"center"});
+  if(S.countries.length>9) txt(ctx,`+ ${S.countries.length-9} más`,W/2,1805,{size:40,w:700,color:"#2a2420aa",align:"center"});
 },
 /* 5 · Mapa */
 (ctx,S,list)=>{
@@ -697,7 +776,7 @@ $("genBtn").addEventListener("click", async () => {
   try { await Promise.all([document.fonts.load('400 40px "Instrument Serif"'), document.fonts.load('500 30px "IBM Plex Mono"')]); } catch(e){}
   if(typeof CanvasRenderingContext2D.prototype.roundRect !== "function"){ setMsg($("genMsg"),"Tu navegador es demasiado antiguo para dibujar las tarjetas. Prueba con una versión reciente de Chrome, Safari o Firefox.","err"); return; }
   CUR = { S: computeStats(list), list }; ready = null; resetShare();
-  for(const k in vids) delete vids[k];
+  for(const k in vids) delete vids[k]; stampCache.clear();
   const rail = $("rail"); rail.innerHTML = ""; canvases = []; vis.clear(); if(io) io.disconnect();
   SLIDES.forEach((draw,i) => {
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H; cv.dataset.i = i;
