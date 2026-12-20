@@ -89,7 +89,7 @@ code{background:#f2eee4;border-radius:5px;padding:1px 5px;font-size:.92em}
 #stage{display:none}
 .rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px;-webkit-overflow-scrolling:touch}
 .slide{flex:0 0 auto;width:min(78vw,330px);scroll-snap-align:center}
-.slide canvas{width:100%;height:auto;aspect-ratio:9/16;border-radius:16px;display:block;background:#000;box-shadow:0 14px 30px -12px #16223f55}
+.slide canvas{width:100%;height:auto;aspect-ratio:9/16;border-radius:6px;display:block;background:#fbf8f1;box-shadow:0 1px 0 #2a22000f,0 14px 30px -16px #2a220040}
 .slide button{margin-top:8px;width:100%;background:transparent;border:1px solid var(--fline);color:var(--txt);font-size:14px}
 .slide button:hover{border-color:var(--blue);color:var(--blue)}
 footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
@@ -400,21 +400,41 @@ function computeStats(list){
 
 /* ===== Dibujo de tarjetas ===== */
 const W = 1080, H = 1920, M = 90;
-const FONT = '"Helvetica Neue",Helvetica,Arial,"Segoe UI",Roboto,sans-serif';
-const STAMP_COLORS = ["#ff6b6b","#ffd166","#7cf0c4","#6bcbff","#c792ff","#ff9f6b","#a6ff6b","#ff8fd8"];
+const FONT = '"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif';
+const STAMP_COLORS = ["#1b3aa8","#d4422c","#1d6f47","#b5561c","#6b3fa0","#2a7a8c","#9c2f5c","#16223f"];
 function hash(s){ let h = 2166136261; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h,16777619); } return (h>>>0); }
+function rnd(seed){ let x = seed>>>0 || 1; return ()=>{ x ^= x<<13; x ^= x>>>17; x ^= x<<5; return ((x>>>0)%100000)/100000; }; }
+function penLine(ctx,pts,R,j){ ctx.beginPath(); pts.forEach((p,i)=>{ const x=p[0]+(R()-.5)*j, y=p[1]+(R()-.5)*j; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke(); }
 function bg(ctx,c1,c2,glow){
-  const g = ctx.createLinearGradient(0,0,W*.6,H); g.addColorStop(0,c1); g.addColorStop(1,c2);
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-  const r = ctx.createRadialGradient(W*.85,H*.12,0,W*.85,H*.12,700); r.addColorStop(0,glow+"55"); r.addColorStop(1,glow+"00");
-  ctx.fillStyle = r; ctx.fillRect(0,0,W,H);
-  const r2 = ctx.createRadialGradient(W*.1,H*.95,0,W*.1,H*.95,800); r2.addColorStop(0,glow+"33"); r2.addColorStop(1,glow+"00");
-  ctx.fillStyle = r2; ctx.fillRect(0,0,W,H);
+  const R = rnd(hash(c1+c2+glow));
+  ctx.fillStyle = "#fbf8f1"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "#8a7a5014";
+  for(let i=0;i<5000;i++){ ctx.fillRect(R()*W, R()*H, 1.6, 1.6); }
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.save(); ctx.beginPath(); ctx.rect(40,40,W-80,H-80); ctx.clip();
+  // colinas a boli abajo
+  ctx.strokeStyle = glow+"55"; ctx.lineWidth = 2.2;
+  for(let k=0;k<3;k++){
+    const base = H-40-k*32, amp = 18+k*6, ph = R()*6.28, fq = .004+R()*.003;
+    for(let r=0;r<4;r++){ const pts=[]; for(let x=-20;x<=W+20;x+=24) pts.push([x, base + r*7 + Math.sin(x*fq+ph)*amp]); penLine(ctx,pts,R,2.5); }
+  }
+  ctx.restore();
+  // marco doble, trazo a mano
+  ctx.strokeStyle = "#16223f"; ctx.lineWidth = 3;
+  const box = (m)=>{ const pts=[]; const seg=(x0,y0,x1,y1)=>{ for(let t=0;t<=1;t+=.05) pts.push([x0+(x1-x0)*t, y0+(y1-y0)*t]); };
+    seg(m,m,W-m,m); seg(W-m,m,W-m,H-m); seg(W-m,H-m,m,H-m); seg(m,H-m,m,m); penLine(ctx,pts,R,2.2); };
+  box(28); ctx.lineWidth = 1.4; ctx.strokeStyle = "#16223f88"; box(40);
+  ctx.restore();
+}
+const PLANE_IMG = (()=>{ const el = document.querySelector(".plane image"); if(!el) return null; const im = new Image(); im.src = el.getAttribute("href"); return im; })();
+function drawnPlane(ctx,cx,cy,w,fallback){
+  if(PLANE_IMG && PLANE_IMG.complete && PLANE_IMG.naturalWidth){ const h = w*PLANE_IMG.naturalHeight/PLANE_IMG.naturalWidth; ctx.drawImage(PLANE_IMG,cx-w/2,cy-h/2,w,h); }
+  else fallback();
 }
 function txt(ctx,s,x,y,o){
   o = o||{}; ctx.save();
   ctx.font = `${o.w||700} ${o.size||48}px ${FONT}`;
-  ctx.fillStyle = o.color||"#fff"; ctx.textAlign = o.align||"left"; ctx.textBaseline = o.base||"alphabetic";
+  ctx.fillStyle = o.color||"#16223f"; ctx.textAlign = o.align||"left"; ctx.textBaseline = o.base||"alphabetic";
   if(o.alpha!=null) ctx.globalAlpha = o.alpha;
   if(o.ls){ try{ ctx.letterSpacing = o.ls+"px"; }catch(e){} }
   let size = o.size||48;
@@ -422,16 +442,16 @@ function txt(ctx,s,x,y,o){
   ctx.fillText(s,x,y); ctx.restore();
 }
 function wrap(ctx,s,x,y,maxW,lh,o){
-  ctx.save(); ctx.font = `${o.w||500} ${o.size||40}px ${FONT}`; ctx.fillStyle = o.color||"#fff"; ctx.textAlign = o.align||"left";
+  ctx.save(); ctx.font = `${o.w||500} ${o.size||40}px ${FONT}`; ctx.fillStyle = o.color||"#16223f"; ctx.textAlign = o.align||"left";
   const words = s.split(" "); let line = "", yy = y;
   for(const w of words){ const t = line?line+" "+w:w; if(ctx.measureText(t).width>maxW && line){ ctx.fillText(line,x,yy); yy+=lh; line=w; } else line=t; }
   if(line) ctx.fillText(line,x,yy); ctx.restore(); return yy;
 }
 function frame(ctx,S,label,accent){
   txt(ctx,"✈  MI 2026 EN VUELOS",M,130,{size:30,w:800,color:accent,ls:4});
-  txt(ctx,S.year,W-M,130,{size:30,w:800,color:"#ffffff99",align:"right",ls:4});
-  txt(ctx,"#Mi2026EnVuelos",W/2,H-70,{size:28,w:600,color:"#ffffff80",align:"center",ls:2});
-  if(label) txt(ctx,label,M,300,{size:40,w:700,color:"#ffffffcc",ls:3});
+  txt(ctx,S.year,W-M,130,{size:30,w:800,color:"#16223f99",align:"right",ls:4});
+  txt(ctx,"#Mi2026EnVuelos",W/2,H-70,{size:28,w:600,color:"#16223f80",align:"center",ls:2});
+  if(label) txt(ctx,label,M,300,{size:40,w:700,color:"#16223fcc",ls:3});
 }
 function plane(ctx,x,y,s,rot,color){
   const P = [[0,-1],[.12,-.6],[1,.1],[1,.3],[.12,0],[.1,.65],[.4,.85],[.4,1],[0,.9],[-.4,1],[-.4,.85],[-.1,.65],[-.12,0],[-1,.3],[-1,.1],[-.12,-.6]];
@@ -453,48 +473,48 @@ function arcPts(a,b,n){
 const SLIDES = [
 /* 0 · Portada */
 (ctx,S)=>{
-  bg(ctx,"#0b1020","#2b1b6b","#7cf0c4"); frame(ctx,S,null,"#7cf0c4");
-  plane(ctx,W*.72,430,150,Math.PI/4,"#7cf0c4");
-  txt(ctx,"Así fue",M,760,{size:84,w:800,color:"#ffffffcc"});
-  txt(ctx,"tu "+S.year,M,930,{size:190,w:900,color:"#fff",max:W-2*M});
-  txt(ctx,"en el aire",M,1070,{size:110,w:800,color:"#7cf0c4"});
-  txt(ctx,fmt(S.n),M,1380,{size:200,w:900,color:"#fff"});
-  txt(ctx,S.n===1?"vuelo":"vuelos",M,1450,{size:56,w:700,color:"#ffffffcc"});
-  txt(ctx,`${fmt(S.pts.size)} ${S.pts.size===1?"aeropuerto":"aeropuertos"}  ·  ${fmt(S.countries.length)} ${S.countries.length===1?"país":"países"}`,M,1560,{size:44,w:600,color:"#ffffffaa",max:W-2*M});
+  bg(ctx,"#0b1020","#2b1b6b","#1b3aa8"); frame(ctx,S,null,"#1b3aa8");
+  drawnPlane(ctx,W/2+40,470,900,()=>plane(ctx,W*.72,430,150,Math.PI/4,"#1b3aa8"));
+  txt(ctx,"Así fue",M,760,{size:84,w:800,color:"#16223fcc"});
+  txt(ctx,"tu "+S.year,M,930,{size:190,w:900,color:"#16223f",max:W-2*M});
+  txt(ctx,"en el aire",M,1070,{size:110,w:800,color:"#1b3aa8"});
+  txt(ctx,fmt(S.n),M,1380,{size:200,w:900,color:"#16223f"});
+  txt(ctx,S.n===1?"vuelo":"vuelos",M,1450,{size:56,w:700,color:"#16223fcc"});
+  txt(ctx,`${fmt(S.pts.size)} ${S.pts.size===1?"aeropuerto":"aeropuertos"}  ·  ${fmt(S.countries.length)} ${S.countries.length===1?"país":"países"}`,M,1560,{size:44,w:600,color:"#16223faa",max:W-2*M});
 },
 /* 1 · Kilómetros */
 (ctx,S)=>{
-  bg(ctx,"#0a1a4a","#4a1a7a","#ffd166"); frame(ctx,S,"HAS VOLADO","#ffd166");
-  txt(ctx,fmt(S.km),M,820,{size:260,w:900,color:"#ffd166",max:W-2*M});
-  txt(ctx,"kilómetros",M,930,{size:84,w:800,color:"#fff"});
-  txt(ctx,`= ${fmt(S.miles)} millas`,M,1030,{size:52,w:600,color:"#ffffffb0"});
+  bg(ctx,"#0a1a4a","#4a1a7a","#d4422c"); frame(ctx,S,"HAS VOLADO","#d4422c");
+  txt(ctx,fmt(S.km),M,820,{size:260,w:900,color:"#d4422c",max:W-2*M});
+  txt(ctx,"kilómetros",M,930,{size:84,w:800,color:"#16223f"});
+  txt(ctx,`= ${fmt(S.miles)} millas`,M,1030,{size:52,w:600,color:"#16223fb0"});
   const frac = Math.min(1,S.moon), bx=M, by=1330, bw=W-2*M;
-  pill(ctx,bx,by,bw,36,"#ffffff22"); if(frac>0) pill(ctx,bx,by,Math.max(36,bw*frac),36,"#ffd166");
+  pill(ctx,bx,by,bw,36,"#e9e2d2"); if(frac>0) pill(ctx,bx,by,Math.max(36,bw*frac),36,"#d4422c");
   txt(ctx,"🌙",bx+bw,by-30,{size:64,align:"right"});
   const pct = S.moon*100;
-  txt(ctx,(pct>=100? fmt(S.moon,1)+" viajes":fmt(pct,pct<10?1:0)+" %")+" a la Luna",M,by+130,{size:58,w:800,color:"#fff"});
-  txt(ctx,"384.400 km de distancia media",M,by+195,{size:36,w:500,color:"#ffffff90"});
+  txt(ctx,(pct>=100? fmt(S.moon,1)+" viajes":fmt(pct,pct<10?1:0)+" %")+" a la Luna",M,by+130,{size:58,w:800,color:"#16223f"});
+  txt(ctx,"384.400 km de distancia media",M,by+195,{size:36,w:500,color:"#16223f90"});
 },
 /* 2 · Vueltas al mundo */
 (ctx,S)=>{
-  bg(ctx,"#031c1f","#0b4a3d","#7cf0c4"); frame(ctx,S,"EQUIVALE A","#7cf0c4");
+  bg(ctx,"#031c1f","#0b4a3d","#1b3aa8"); frame(ctx,S,"EQUIVALE A","#1b3aa8");
   const cx=W/2, cy=900, R=330;
   ctx.save(); ctx.lineWidth=46; ctx.lineCap="round";
-  ctx.strokeStyle="#ffffff1c"; ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
-  const f = Math.min(1,S.laps); ctx.strokeStyle="#7cf0c4"; ctx.beginPath(); ctx.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(f,.002)); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle="#16223f1c"; ctx.beginPath(); ctx.arc(cx,cy,R,0,Math.PI*2); ctx.stroke();
+  const f = Math.min(1,S.laps); ctx.strokeStyle="#1b3aa8"; ctx.beginPath(); ctx.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(f,.002)); ctx.stroke(); ctx.restore();
   const big = S.laps>=10 ? fmt(S.laps,0) : fmt(S.laps,S.laps<1?2:1);
   txt(ctx,big,cx,cy+60,{size:210,w:900,align:"center",max:R*1.55});
-  txt(ctx,Math.abs(S.laps-1)<.05?"vuelta al mundo":"vueltas al mundo",cx,1390,{size:70,w:800,align:"center",color:"#7cf0c4"});
-  txt(ctx,"El ecuador mide 40.075 km",cx,1470,{size:36,w:500,align:"center",color:"#ffffff90"});
-  if(S.laps<1) txt(ctx,"Te ha faltado un "+fmt((1-S.laps)*100,0)+" % para completarla",cx,1540,{size:36,w:600,align:"center",color:"#ffffffb0",max:W-2*M});
+  txt(ctx,Math.abs(S.laps-1)<.05?"vuelta al mundo":"vueltas al mundo",cx,1390,{size:70,w:800,align:"center",color:"#1b3aa8"});
+  txt(ctx,"El ecuador mide 40.075 km",cx,1470,{size:36,w:500,align:"center",color:"#16223f90"});
+  if(S.laps<1) txt(ctx,"Te ha faltado un "+fmt((1-S.laps)*100,0)+" % para completarla",cx,1540,{size:36,w:600,align:"center",color:"#16223fb0",max:W-2*M});
 },
 /* 3 · Aerolíneas */
 (ctx,S)=>{
-  bg(ctx,"#16131f","#3a1530","#ff6b6b"); frame(ctx,S,"TU PASAPORTE DE AEROLÍNEAS","#ff9f6b");
+  bg(ctx,"#16131f","#3a1530","#d4422c"); frame(ctx,S,"TU PASAPORTE DE AEROLÍNEAS","#b5561c");
   const list = S.airlines;
   txt(ctx,fmt(list.length),M,540,{size:200,w:900});
-  txt(ctx,list.length===1?"aerolínea":"aerolíneas",M+ (String(list.length).length>1?290:170),540,{size:64,w:800,color:"#ffffffcc"});
-  if(!list.length){ txt(ctx,"No indicaste aerolíneas en tus vuelos",M,800,{size:44,w:600,color:"#ffffff99",max:W-2*M}); return; }
+  txt(ctx,list.length===1?"aerolínea":"aerolíneas",M+ (String(list.length).length>1?290:170),540,{size:64,w:800,color:"#16223fcc"});
+  if(!list.length){ txt(ctx,"No indicaste aerolíneas en tus vuelos",M,800,{size:44,w:600,color:"#16223f99",max:W-2*M}); return; }
   const shown = list.slice(0,8), cols=2, cell=(W-2*M)/cols, r=120, top=730, rowH=300;
   shown.forEach((a,i)=>{
     const col=i%cols, row=Math.floor(i/cols), cx=M+cell*col+cell/2, cy=top+row*rowH;
@@ -506,28 +526,28 @@ const SLIDES = [
     txt(ctx,a.code,0,22,{size:a.code.length>2?72:88,w:900,color:c,align:"center"});
     txt(ctx,"×"+a.n,0,r-44,{size:34,w:800,color:c,align:"center"});
     ctx.restore();
-    txt(ctx,a.name,cx,cy+r-5,{size:32,w:600,color:"#ffffffdd",align:"center",max:cell-20});
+    txt(ctx,a.name,cx,cy+r-5,{size:32,w:600,color:"#16223fdd",align:"center",max:cell-20});
   });
-  if(list.length>8) txt(ctx,`+ ${list.length-8} más`,W/2,1805,{size:40,w:700,color:"#ffffffaa",align:"center"});
+  if(list.length>8) txt(ctx,`+ ${list.length-8} más`,W/2,1805,{size:40,w:700,color:"#16223faa",align:"center"});
 },
 /* 4 · Países */
 (ctx,S)=>{
-  bg(ctx,"#1a0a2e","#5a1456","#ff8fb1"); frame(ctx,S,"HAS PISADO","#ff8fb1");
+  bg(ctx,"#1a0a2e","#5a1456","#c23a4e"); frame(ctx,S,"HAS PISADO","#c23a4e");
   txt(ctx,fmt(S.countries.length),M,560,{size:230,w:900});
-  txt(ctx,S.countries.length===1?"país":"países",M+(S.countries.length>9?340:200),560,{size:80,w:800,color:"#ff8fb1"});
+  txt(ctx,S.countries.length===1?"país":"países",M+(S.countries.length>9?340:200),560,{size:80,w:800,color:"#c23a4e"});
   const shown = S.countries.slice(0,12), top=720, rowH=118, colW=(W-2*M)/2;
   shown.forEach((cc,i)=>{
     const col=i%2,row=Math.floor(i/2), x=M+col*colW, y=top+row*rowH;
-    pill(ctx,x,y,colW-18,92,"#ffffff17");
-    pill(ctx,x+12,y+14,86,64,"#ff8fb1");
-    txt(ctx,cc,x+55,y+60,{size:36,w:900,color:"#2a0a30",align:"center"});
-    txt(ctx,countryName(cc),x+116,y+60,{size:34,w:600,color:"#fff",max:colW-150});
+    pill(ctx,x,y,colW-18,92,"#f1ebdd");
+    pill(ctx,x+12,y+14,86,64,"#c23a4e");
+    txt(ctx,cc,x+55,y+60,{size:36,w:900,color:"#fbf8f1",align:"center"});
+    txt(ctx,countryName(cc),x+116,y+60,{size:34,w:600,color:"#16223f",max:colW-150});
   });
-  if(S.countries.length>12) txt(ctx,`+ ${S.countries.length-12} más`,W/2,top+6*rowH+40,{size:40,w:700,color:"#ffffffaa",align:"center"});
+  if(S.countries.length>12) txt(ctx,`+ ${S.countries.length-12} más`,W/2,top+6*rowH+40,{size:40,w:700,color:"#16223faa",align:"center"});
 },
 /* 5 · Mapa */
 (ctx,S,list)=>{
-  bg(ctx,"#050a1c","#0d1a3d","#6bcbff"); frame(ctx,S,"TU MAPA","#6bcbff");
+  bg(ctx,"#050a1c","#0d1a3d","#1b3aa8"); frame(ctx,S,"TU MAPA","#1b3aa8");
   const bx=M, bw=W-2*M, bhMax=1000; let by=380;
   const pts = [...S.pts].map(c=>byIata.get(c));
   let lo0=Math.min(...pts.map(p=>p[5])), lo1=Math.max(...pts.map(p=>p[5])), la0=Math.min(...pts.map(p=>p[4])), la1=Math.max(...pts.map(p=>p[4]));
@@ -537,15 +557,15 @@ const SLIDES = [
   by = 380 + Math.round(Math.max(0,(1400-(bh+230))*.4));
   const ox = bx+(bw-spanX*s)/2, oy = by+(bh-spanY*s)/2;
   const P = (lon,lat)=>[ox+(lon-lo0)*c*s, oy+(la1-lat)*s];
-  ctx.save(); ctx.beginPath(); ctx.roundRect(bx,by,bw,bh,36); ctx.fillStyle="#0a1330"; ctx.fill(); ctx.clip();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(bx,by,bw,bh,36); ctx.fillStyle="#f3eee2"; ctx.fill(); ctx.clip();
   // retícula
-  ctx.strokeStyle="#ffffff0d"; ctx.lineWidth=2; const step=(lo1-lo0)>120?30:10;
+  ctx.strokeStyle="#16223f0d"; ctx.lineWidth=2; const step=(lo1-lo0)>120?30:10;
   for(let g=Math.ceil(lo0/step)*step; g<=lo1; g+=step){ const a=P(g,la1),b=P(g,la0); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); }
   for(let g=Math.ceil(la0/step)*step; g<=la1; g+=step){ const a=P(lo0,g),b=P(lo1,g); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); }
   // tierra
   ctx.beginPath();
   for(const ring of LAND){ for(let i=0;i<ring.length;i+=2){ const p=P(ring[i],ring[i+1]); i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); } ctx.closePath(); }
-  ctx.fillStyle="#1d2e5c"; ctx.fill("evenodd"); ctx.strokeStyle="#34508f"; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle="#e4dcc8"; ctx.fill("evenodd"); ctx.strokeStyle="#8f8a7a"; ctx.lineWidth=1.5; ctx.stroke();
   // rutas
   const seen = new Set(); ctx.lineCap="round";
   list.forEach(f=>{
@@ -553,19 +573,19 @@ const SLIDES = [
     const A=byIata.get(f.o), B=byIata.get(f.t), ap=arcPts([A[4],A[5]],[B[4],B[5]],80);
     ctx.beginPath(); let prev=null;
     ap.forEach(q=>{ const p=P(q[0],q[1]); if(!prev || Math.abs(q[0]-prev[0])>180) ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); prev=q; });
-    ctx.strokeStyle="#6bcbff33"; ctx.lineWidth=11; ctx.stroke(); ctx.strokeStyle="#9de3ff"; ctx.lineWidth=3.5; ctx.stroke();
+    ctx.strokeStyle="#1b3aa833"; ctx.lineWidth=11; ctx.stroke(); ctx.strokeStyle="#1b3aa8"; ctx.lineWidth=3.5; ctx.stroke();
   });
   // aeropuertos
   const ranked = [...S.apt.entries()].sort((a,b)=>b[1]-a[1]);
-  ranked.forEach(([code,n],i)=>{ const A=byIata.get(code), p=P(A[5],A[4]); ctx.beginPath(); ctx.arc(p[0],p[1],i<3?13:9,0,Math.PI*2); ctx.fillStyle="#ffd166"; ctx.fill(); ctx.lineWidth=4; ctx.strokeStyle="#0a1330"; ctx.stroke(); });
-  const placed=[]; ranked.slice(0,12).forEach(([code])=>{ const A=byIata.get(code), p=P(A[5],A[4]); if(placed.some(q=>Math.abs(q[0]-p[0])<90&&Math.abs(q[1]-p[1])<40)) return; placed.push(p); ctx.save(); ctx.font=`800 30px ${FONT}`; ctx.lineWidth=8; ctx.strokeStyle="#0a1330"; ctx.lineJoin="round"; ctx.strokeText(code,p[0]+16,p[1]-14); ctx.fillStyle="#fff"; ctx.fillText(code,p[0]+16,p[1]-14); ctx.restore(); });
+  ranked.forEach(([code,n],i)=>{ const A=byIata.get(code), p=P(A[5],A[4]); ctx.beginPath(); ctx.arc(p[0],p[1],i<3?13:9,0,Math.PI*2); ctx.fillStyle="#d4422c"; ctx.fill(); ctx.lineWidth=4; ctx.strokeStyle="#f3eee2"; ctx.stroke(); });
+  const placed=[]; ranked.slice(0,12).forEach(([code])=>{ const A=byIata.get(code), p=P(A[5],A[4]); if(placed.some(q=>Math.abs(q[0]-p[0])<90&&Math.abs(q[1]-p[1])<40)) return; placed.push(p); ctx.save(); ctx.font=`800 30px ${FONT}`; ctx.lineWidth=8; ctx.strokeStyle="#f3eee2"; ctx.lineJoin="round"; ctx.strokeText(code,p[0]+16,p[1]-14); ctx.fillStyle="#16223f"; ctx.fillText(code,p[0]+16,p[1]-14); ctx.restore(); });
   ctx.restore();
   txt(ctx,`${fmt(S.routes.size)} ${S.routes.size===1?"ruta distinta":"rutas distintas"}`,M,by+bh+120,{size:64,w:800});
-  txt(ctx,`${fmt(S.pts.size)} aeropuertos · ${fmt(S.countries.length)} ${S.countries.length===1?"país":"países"}`,M,by+bh+200,{size:40,w:500,color:"#ffffffaa"});
+  txt(ctx,`${fmt(S.pts.size)} aeropuertos · ${fmt(S.countries.length)} ${S.countries.length===1?"país":"países"}`,M,by+bh+200,{size:40,w:500,color:"#16223faa"});
 },
 /* 6 · Récords */
 (ctx,S)=>{
-  bg(ctx,"#1a0d05","#5a2410","#ff9f6b"); frame(ctx,S,"TUS RÉCORDS","#ff9f6b");
+  bg(ctx,"#1a0d05","#5a2410","#b5561c"); frame(ctx,S,"TUS RÉCORDS","#b5561c");
   const L=S.longest, TR=S.topRoute, TA=S.topApt;
   const [ra,rb]=TR[0].split("|"), ta=byIata.get(TA[0]);
   const items = [
@@ -575,21 +595,21 @@ const SLIDES = [
     ["TIEMPO EN EL AIRE (est.)",`≈ ${fmt(Math.round(S.hours))} h`,`${fmt(S.hours/24,1)} días seguidos`]
   ];
   items.forEach((it,i)=>{ const y=420+i*330;
-    pill(ctx,M,y,W-2*M,290,"#ffffff12");
-    txt(ctx,it[0],M+44,y+70,{size:30,w:800,color:"#ff9f6b",ls:3});
+    pill(ctx,M,y,W-2*M,290,"#f1ebdd");
+    txt(ctx,it[0],M+44,y+70,{size:30,w:800,color:"#b5561c",ls:3});
     txt(ctx,it[1],M+44,y+185,{size:104,w:900,max:W-2*M-88});
-    txt(ctx,it[2],M+44,y+248,{size:40,w:600,color:"#ffffffb5",max:W-2*M-88});
+    txt(ctx,it[2],M+44,y+248,{size:40,w:600,color:"#16223fb5",max:W-2*M-88});
   });
 },
 /* 7 · Cierre */
 (ctx,S)=>{
-  bg(ctx,"#0b1020","#103a5a","#7cf0c4"); frame(ctx,S,null,"#7cf0c4");
-  plane(ctx,W/2,520,170,Math.PI/5,"#7cf0c4");
+  bg(ctx,"#0b1020","#103a5a","#1b3aa8"); frame(ctx,S,null,"#1b3aa8");
+  drawnPlane(ctx,W/2,560,900,()=>plane(ctx,W/2,520,170,Math.PI/5,"#1b3aa8"));
   txt(ctx,"Gracias",W/2,980,{size:150,w:900,align:"center"});
-  txt(ctx,"por volar",W/2,1100,{size:150,w:900,align:"center",color:"#7cf0c4"});
-  txt(ctx,`${fmt(S.n)} vuelos · ${fmt(S.km)} km`,W/2,1290,{size:56,w:700,align:"center",color:"#fff",max:W-2*M});
-  txt(ctx,`${fmt(S.countries.length)} países · ${fmt(S.airlines.length)} aerolíneas`,W/2,1370,{size:44,w:500,align:"center",color:"#ffffffaa",max:W-2*M});
-  txt(ctx,"Haz el tuyo: apunta tus vuelos y listo",W/2,1620,{size:36,w:600,align:"center",color:"#ffffff90"});
+  txt(ctx,"por volar",W/2,1100,{size:150,w:900,align:"center",color:"#1b3aa8"});
+  txt(ctx,`${fmt(S.n)} vuelos · ${fmt(S.km)} km`,W/2,1290,{size:56,w:700,align:"center",color:"#16223f",max:W-2*M});
+  txt(ctx,`${fmt(S.countries.length)} países · ${fmt(S.airlines.length)} aerolíneas`,W/2,1370,{size:44,w:500,align:"center",color:"#16223faa",max:W-2*M});
+  txt(ctx,"Haz el tuyo: apunta tus vuelos y listo",W/2,1620,{size:36,w:600,align:"center",color:"#16223f90"});
 }
 ];
 const TITLES = ["portada","kilometros","vueltas-al-mundo","aerolineas","paises","mapa","records","cierre"];
