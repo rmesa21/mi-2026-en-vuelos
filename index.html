@@ -18,6 +18,7 @@ p.lead{color:var(--mut);font-size:18px;margin:0 0 26px;max-width:560px}
 .tag{display:inline-block;border:1px solid var(--line);color:var(--mut);border-radius:99px;padding:3px 12px;font-size:13px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 18px}
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+.chk{display:flex;align-items:center;gap:8px;min-height:46px;margin:0;font-size:15px;color:var(--txt);cursor:pointer}.chk input{width:20px;height:20px;margin:0;padding:0;accent-color:var(--acc)}
 .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c12{grid-column:span 12}
 @media(max-width:620px){.c3,.c4,.c5{grid-column:span 6}.c6{grid-column:span 12}}
 label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
@@ -63,18 +64,20 @@ footer a{color:var(--acc)}
   <section class="panel" id="addpanel">
     <h2>1 · Añade tus vuelos</h2>
     <div class="grid">
-      <div class="c3"><label for="fDate">Fecha</label><input id="fDate" type="date"></div>
+      <div class="c3"><label for="fDate">Fecha <span class="mut">(opcional)</span></label><input id="fDate" type="date"></div>
       <div class="c3 ac"><label for="fO">Origen</label><input id="fO" placeholder="MAD o Madrid" autocomplete="off"><ul hidden></ul></div>
       <div class="c3 ac"><label for="fT">Destino</label><input id="fT" placeholder="BCN o Barcelona" autocomplete="off"><ul hidden></ul></div>
       <div class="c3 ac"><label for="fA">Aerolínea</label><input id="fA" placeholder="Iberia" autocomplete="off"><ul hidden></ul></div>
+      <div class="c3" style="display:flex;align-items:flex-end"><label class="chk"><input type="checkbox" id="fRT">Ida y vuelta</label></div>
+      <div class="c3" id="retWrap" hidden><label for="fDate2">Fecha de vuelta <span class="mut">(opcional)</span></label><input id="fDate2" type="date"></div>
       <div class="c12"><button class="btn" id="addBtn" style="width:100%">Añadir vuelo</button></div>
     </div>
     <div class="msg" id="addMsg"></div>
 
     <details style="margin-top:10px">
       <summary>O pega varios de golpe</summary>
-      <p class="mut" style="margin-top:0">Una línea por vuelo: <b>fecha, origen, destino, aerolínea</b>. Origen y destino con código IATA. Ejemplo: <code>2026-03-14 MAD BCN Iberia</code> o <code>14/03/2026, MAD, BCN, Iberia</code></p>
-      <textarea id="bulk" placeholder="2026-03-14 MAD BCN Iberia&#10;2026-03-18 BCN LHR Vueling"></textarea>
+      <p class="mut" style="margin-top:0">Una línea por vuelo: <b>fecha, origen, destino, aerolínea</b>. Origen y destino con código IATA. Ejemplo: <code>2026-03-14 MAD BCN Iberia</code> o <code>14/03/2026, MAD, BCN, Iberia</code>.<br>La fecha es opcional: puedes poner solo el año (<code>2025 MAD BCN</code>) o nada, y entonces cuenta para el año elegido en «Tus vuelos».<br>Ida y vuelta en una línea: <code>MAD BCN MAD</code>, <code>MAD BCN ida y vuelta</code> o con dos fechas: <code>2026-03-14 2026-03-18 MAD BCN Iberia</code>.</p>
+      <textarea id="bulk" placeholder="2026-03-14 MAD BCN Iberia&#10;MAD LHR MAD British Airways&#10;2026-07-01 2026-07-09 MAD LIS TAP"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn alt" id="bulkBtn">Añadir los pegados</button></div>
       <div class="msg" id="bulkMsg"></div>
     </details>
@@ -209,36 +212,71 @@ attachAC($("fA"), q => { const n = norm(q); if(!n) return []; return AL.filter(a
 
 /* ===== Alta de vuelos ===== */
 function setMsg(el, text, kind){ el.textContent = text; el.className = "msg " + (kind||""); }
+const defYear = () => $("year").value || String(new Date().getFullYear());
+const isYearOnly = d => /^\d{4}$/.test(d);
+$("fRT").addEventListener("change", () => { const on = $("fRT").checked; $("retWrap").hidden = !on; $("addBtn").textContent = on ? "Añadir ida y vuelta" : "Añadir vuelo"; });
 $("addBtn").addEventListener("click", () => {
-  const d = $("fDate").value, o = resolveAirport($("fO").value), t = resolveAirport($("fT").value), a = $("fA").value.trim();
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return setMsg($("addMsg"),"Pon la fecha del vuelo.","err");
+  const d1 = $("fDate").value, rt = $("fRT").checked, d2 = rt ? $("fDate2").value : "";
+  const o = resolveAirport($("fO").value), t = resolveAirport($("fT").value), a = $("fA").value.trim();
   if(!o) return setMsg($("addMsg"),"No reconozco el origen. Elige una opción de la lista o escribe el código IATA (MAD, BCN…).","err");
   if(!t) return setMsg($("addMsg"),"No reconozco el destino. Elige una opción de la lista o escribe el código IATA.","err");
   if(o===t) return setMsg($("addMsg"),"Origen y destino son el mismo aeropuerto.","err");
-  flights.push({d,o,t,a}); save();
-  $("fO").value = t; $("fT").value = ""; $("fA").value = a; $("fT").focus();
-  setMsg($("addMsg"),`Añadido ${o} → ${t}. El origen del siguiente ya está puesto.`,"ok");
+  if(d1 && d2 && d2 < d1) return setMsg($("addMsg"),"La fecha de vuelta es anterior a la de ida.","err");
+  const dIda = d1 || (d2 ? d2.slice(0,4) : defYear());
+  const add = [{d:dIda,o,t,a}];
+  if(rt) add.push({d: d2 || dIda.slice(0,4), o:t, t:o, a});
+  flights.push(...add); save();
+  const undated = add.filter(f=>isYearOnly(f.d));
+  const note = undated.length ? ` ${undated.length===add.length ? (rt?"Sin fecha: cuentan":"Sin fecha: cuenta") : "La vuelta sin fecha cuenta"} para ${undated[0].d}.` : "";
+  if(rt){
+    $("fO").value = o; $("fT").value = ""; $("fDate2").value = "";
+    setMsg($("addMsg"),`Añadida ida y vuelta ${o} ⇄ ${t} (2 vuelos).${note}`,"ok");
+  } else {
+    $("fO").value = t; $("fT").value = "";
+    setMsg($("addMsg"),`Añadido ${o} → ${t}.${note} El origen del siguiente ya está puesto.`,"ok");
+  }
+  $("fA").value = a; $("fT").focus();
   refresh();
 });
-function parseLine(line){
-  let s = line.trim(); if(!s) return null;
-  let d = null, m;
-  if((m = s.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))){ d = `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`; s = s.replace(m[0]," "); }
-  else if((m = s.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))){ d = `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`; s = s.replace(m[0]," "); }
-  if(!d || isNaN(Date.parse(d))) return {err:"sin fecha válida"};
-  const toks = s.replace(/[,;|→>\-–—\/]+/g," ").split(/\s+/).filter(Boolean);
+function parseLine(line, defY){
+  let s = " " + line.trim() + " "; if(!s.trim()) return null;
+  const dates = [];
+  while(dates.length < 2){
+    const a = s.match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/), b = s.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);
+    const m = a && b ? (a.index <= b.index ? a : b) : (a || b);
+    if(!m) break;
+    const d = m === a ? `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}` : `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+    if(isNaN(Date.parse(d))) return {err:"fecha no válida"};
+    dates.push(d); s = s.slice(0,m.index) + " " + s.slice(m.index + m[0].length);
+  }
+  let year = null, m;
+  if(!dates.length && (m = s.match(/[\s,;|]((?:19|20)\d{2})(?=[\s,;|])/))){ year = m[1]; s = s.slice(0,m.index) + " " + s.slice(m.index + m[0].length); }
+  let rt = false;
+  const mk = /\(?\s*(?:ida\s+y\s+vuelta|i\/v|<->|<>|↔|⇄)\s*\)?/i;
+  if(mk.test(s)){ rt = true; s = s.replace(mk," "); }
+  const toks = s.replace(/[,;|→>\-–—\/()]+/g," ").split(/\s+/).filter(Boolean);
   const codes = [], rest = [];
-  for(const t of toks){ if(codes.length<2 && /^[A-Za-z]{3}$/.test(t) && byIata.has(t.toUpperCase())) codes.push(t.toUpperCase()); else rest.push(t); }
+  for(const t of toks){
+    const T = t.toUpperCase(), iata = /^[A-Za-z]{3}$/.test(t) && byIata.has(T);
+    if(iata && codes.length < 2) codes.push(T);
+    else if(iata && codes.length === 2 && !rt && T === codes[0]) rt = true;
+    else rest.push(t);
+  }
   if(codes.length<2) return {err:"faltan dos aeropuertos con código IATA"};
   if(codes[0]===codes[1]) return {err:"origen y destino iguales"};
-  return {f:{d,o:codes[0],t:codes[1],a:rest.join(" ")}};
+  if(dates.length === 2){ rt = true; if(dates[1] < dates[0]) return {err:"la vuelta es anterior a la ida"}; }
+  const a = rest.join(" "), dIda = dates[0] || year || defY;
+  const fs = [{d:dIda,o:codes[0],t:codes[1],a}];
+  if(rt) fs.push({d: dates[1] || dIda.slice(0,4), o:codes[1], t:codes[0], a});
+  return {fs};
 }
 $("bulkBtn").addEventListener("click", () => {
-  const lines = $("bulk").value.split(/\n/); let ok = 0; const bad = [];
-  lines.forEach((l,i) => { const r = parseLine(l); if(!r) return; if(r.err) bad.push(`línea ${i+1} (${r.err})`); else { flights.push(r.f); ok++; } });
+  const lines = $("bulk").value.split(/\n/), y = defYear(); let ok = 0, undated = 0; const bad = [];
+  lines.forEach((l,i) => { const r = parseLine(l, y); if(!r) return; if(r.err) bad.push(`línea ${i+1} (${r.err})`); else { flights.push(...r.fs); ok += r.fs.length; undated += r.fs.filter(f=>isYearOnly(f.d)).length; } });
   save(); refresh();
-  if(ok && !bad.length){ $("bulk").value = ""; setMsg($("bulkMsg"),`${ok} vuelos añadidos.`,"ok"); }
-  else if(ok){ setMsg($("bulkMsg"),`${ok} añadidos. No entendí: ${bad.join("; ")}.`,"err"); }
+  const note = undated ? ` ${undated} sin fecha exacta.` : "";
+  if(ok && !bad.length){ $("bulk").value = ""; setMsg($("bulkMsg"),`${ok} vuelos añadidos.${note}`,"ok"); }
+  else if(ok){ setMsg($("bulkMsg"),`${ok} añadidos.${note} No entendí: ${bad.join("; ")}.`,"err"); }
   else setMsg($("bulkMsg"), bad.length ? `No entendí: ${bad.join("; ")}.` : "No hay nada que añadir.", bad.length?"err":"");
 });
 $("sampleBtn").addEventListener("click", () => {
@@ -250,20 +288,22 @@ $("sampleBtn").addEventListener("click", () => {
 $("clearBtn").addEventListener("click", () => { if(!flights.length) return; if(confirm("¿Borrar todos los vuelos guardados en este navegador?")){ flights = []; save(); refresh(); $("stage").style.display = "none"; } });
 
 /* ===== Lista ===== */
-function years(){ return [...new Set(flights.map(f=>f.d.slice(0,4)))].sort(); }
-function selectedFlights(){ const y = $("year").value; return flights.map((f,i)=>({...f,i})).filter(f=>f.d.slice(0,4)===y).sort((a,b)=>a.d.localeCompare(b.d)); }
+function dataYears(){ return [...new Set(flights.map(f=>f.d.slice(0,4)))].sort(); }
+function years(){ const cy = new Date().getFullYear(); return [...new Set([...dataYears(), ...[0,1,2,3,4].map(k=>String(cy-k))])].sort(); }
+const sortKey = d => isYearOnly(d) ? d + "-99" : d;
+function selectedFlights(){ const y = $("year").value; return flights.map((f,i)=>({...f,i})).filter(f=>f.d.slice(0,4)===y).sort((a,b)=>sortKey(a.d).localeCompare(sortKey(b.d))); }
 function refresh(){
-  const ys = years(); const cur = $("year").value;
-  $("year").innerHTML = ys.map(y=>`<option>${y}</option>`).join("") || `<option>${new Date().getFullYear()}</option>`;
-  if(ys.includes(cur)) $("year").value = cur;
-  else if(ys.includes(String(new Date().getFullYear()))) $("year").value = String(new Date().getFullYear());
-  else if(ys.length) $("year").value = ys[ys.length-1];
+  const ys = years(), dys = dataYears(), cy = String(new Date().getFullYear()); const cur = $("year").value;
+  $("year").innerHTML = ys.map(y=>`<option>${y}</option>`).join("");
+  if(cur && ys.includes(cur)) $("year").value = cur;
+  else if(dys.includes(cy) || !dys.length) $("year").value = cy;
+  else $("year").value = dys[dys.length-1];
   const list = selectedFlights();
   $("count").textContent = list.length ? `· ${list.length} en ${$("year").value}` : "";
   $("genBtn").disabled = !list.length;
   $("listWrap").innerHTML = list.length
-    ? `<table><thead><tr><th>Fecha</th><th>Ruta</th><th>Aerolínea</th><th></th></tr></thead><tbody>${list.map(f=>`<tr><td>${f.d}</td><td><b>${f.o}</b> → <b>${f.t}</b></td><td>${esc(f.a||"—")}</td><td style="text-align:right"><button data-del="${f.i}" aria-label="Quitar">✕</button></td></tr>`).join("")}</tbody></table>`
-    : `<p class="mut" style="margin:0">Todavía no hay vuelos. Añade el primero arriba o pulsa «Probar con un ejemplo».</p>`;
+    ? `<table><thead><tr><th>Fecha</th><th>Ruta</th><th>Aerolínea</th><th></th></tr></thead><tbody>${list.map(f=>`<tr><td>${isYearOnly(f.d) ? `<span class="mut">sin fecha</span>` : f.d}</td><td><b>${f.o}</b> → <b>${f.t}</b></td><td>${esc(f.a||"—")}</td><td style="text-align:right"><button data-del="${f.i}" aria-label="Quitar">✕</button></td></tr>`).join("")}</tbody></table>`
+    : `<p class="mut" style="margin:0">Todavía no hay vuelos en ${$("year").value}. Añade el primero arriba o pulsa «Probar con un ejemplo».</p>`;
 }
 $("year").addEventListener("change", refresh);
 $("listWrap").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if(!b) return; flights.splice(+b.dataset.del,1); save(); refresh(); });
