@@ -621,7 +621,7 @@ const SLIDES = [
   bg(ctx,"#0b1020","#2b1b6b","#e8601c"); frame(ctx,S,null,"#e8601c");
   drawnPlane(ctx,W/2+40,470,900,()=>plane(ctx,W*.72,430,150,Math.PI/4,"#e8601c"));
   txt(ctx,"Así fue",M,760,{size:84,w:800,color:"#2a2420cc"});
-  txt(ctx,"tu "+S.year,M,930,{size:190,w:900,color:"#2a2420",max:W-2*M});
+  txt(ctx,"mi "+S.year,M,930,{size:190,w:900,color:"#2a2420",max:W-2*M});
   txt(ctx,"en el aire",M,1070,{size:110,w:800,color:"#e8601c"});
   txt(ctx,fmt(Math.round(S.n*ap(0.7,1.6))),M,1380,{size:200,w:900,color:"#2a2420"});
   txt(ctx,S.n===1?"vuelo":"vuelos",M,1450,{size:56,w:700,color:"#2a2420cc"});
@@ -629,7 +629,7 @@ const SLIDES = [
 },
 /* 1 · Kilómetros */
 (ctx,S)=>{
-  bg(ctx,"#0a1a4a","#4a1a7a","#c24e12"); frame(ctx,S,"HAS VOLADO","#c24e12");
+  bg(ctx,"#0a1a4a","#4a1a7a","#c24e12"); frame(ctx,S,"HE VOLADO","#c24e12");
   txt(ctx,fmt(Math.round(S.km*ap(0.3,2.0))),M,820,{size:260,w:900,color:"#c24e12",max:W-2*M});
   txt(ctx,"kilómetros",M,930,{size:84,w:800,color:"#2a2420"});
   txt(ctx,`= ${fmt(S.miles)} millas`,M,1030,{size:52,w:600,color:"#2a2420b0"});
@@ -651,15 +651,15 @@ const SLIDES = [
   txt(ctx,big,cx,cy+60,{size:210,w:900,align:"center",max:R*1.55});
   txt(ctx,Math.abs(S.laps-1)<.05?"vuelta al mundo":"vueltas al mundo",cx,1390,{size:70,w:800,align:"center",color:"#e8601c"});
   txt(ctx,"El ecuador mide 40.075 km",cx,1470,{size:36,w:500,align:"center",color:"#2a242090"});
-  if(S.laps<1) txt(ctx,"Te ha faltado un "+fmt((1-S.laps)*100,0)+" % para completarla",cx,1540,{size:36,w:600,align:"center",color:"#2a2420b0",max:W-2*M});
+  if(S.laps<1) txt(ctx,"Me ha faltado un "+fmt((1-S.laps)*100,0)+" % para completarla",cx,1540,{size:36,w:600,align:"center",color:"#2a2420b0",max:W-2*M});
 },
 /* 3 · Aerolíneas */
 (ctx,S)=>{
-  bg(ctx,"#16131f","#3a1530","#c24e12"); frame(ctx,S,"TU PASAPORTE DE AEROLÍNEAS","#8a5a1e");
+  bg(ctx,"#16131f","#3a1530","#c24e12"); frame(ctx,S,"MI PASAPORTE DE AEROLÍNEAS","#8a5a1e");
   const list = S.airlines;
   txt(ctx,fmt(list.length),M,540,{size:200,w:900});
   txt(ctx,list.length===1?"aerolínea":"aerolíneas",M+ (String(list.length).length>1?290:170),540,{size:64,w:800,color:"#2a2420cc"});
-  if(!list.length){ txt(ctx,"No indicaste aerolíneas en tus vuelos",M,800,{size:44,w:600,color:"#2a242099",max:W-2*M}); return; }
+  if(!list.length){ txt(ctx,"No apunté aerolíneas en mis vuelos",M,800,{size:44,w:600,color:"#2a242099",max:W-2*M}); return; }
   const shown = list.slice(0,8), cols=2, cell=(W-2*M)/cols, top=760, rowH=290;
   shown.forEach((a,i)=>{
     const col=i%cols, row=Math.floor(i/cols), cx=M+cell*col+cell/2 + ((hash(a.name+"x")%40)-20), cy=top+row*rowH;
@@ -673,7 +673,7 @@ const SLIDES = [
 },
 /* 4 · Países */
 (ctx,S,list)=>{
-  bg(ctx,"#1a0a2e","#5a1456","#9a3b1c"); frame(ctx,S,"HAS PISADO","#9a3b1c");
+  bg(ctx,"#1a0a2e","#5a1456","#9a3b1c"); frame(ctx,S,"HE PISADO","#9a3b1c");
   txt(ctx,fmt(S.countries.length),M,560,{size:230,w:900});
   txt(ctx,S.countries.length===1?"país":"países",M+(S.countries.length>9?340:200),560,{size:80,w:800,color:"#9a3b1c"});
   const shown = S.countries.slice(0,9), cellW=(W-2*M)/3, top=700, rowH=360;
@@ -690,7 +690,7 @@ const SLIDES = [
 },
 /* 5 · Mapa */
 (ctx,S,list)=>{
-  bg(ctx,"#050a1c","#0d1a3d","#e8601c"); frame(ctx,S,"TU MAPA","#e8601c");
+  bg(ctx,"#050a1c","#0d1a3d","#e8601c"); frame(ctx,S,"MI MAPA","#e8601c");
   const bx=M, bw=W-2*M, bhMax=1000; let by=380;
   const pts = [...S.pts].map(c=>byIata.get(c));
   let lo0=Math.min(...pts.map(p=>p[5])), lo1=Math.max(...pts.map(p=>p[5])), la0=Math.min(...pts.map(p=>p[4])), la1=Math.max(...pts.map(p=>p[4]));
@@ -729,7 +729,7 @@ const SLIDES = [
 },
 /* 6 · Récords */
 (ctx,S)=>{
-  bg(ctx,"#1a0d05","#5a2410","#8a5a1e"); frame(ctx,S,"TUS RÉCORDS","#8a5a1e");
+  bg(ctx,"#1a0d05","#5a2410","#8a5a1e"); frame(ctx,S,"MIS RÉCORDS","#8a5a1e");
   const L=S.longest, TR=S.topRoute, TA=S.topApt;
   const [ra,rb]=TR[0].split("|"), ta=byIata.get(TA[0]);
   const items = [
