@@ -93,6 +93,11 @@ h2{font-family:var(--serif);font-weight:400;font-size:34px;line-height:1.1;margi
 .chk{display:flex;align-items:center;gap:9px;min-height:46px;margin:0;font-size:15px;color:var(--txt);cursor:pointer;font-family:inherit;text-transform:none;letter-spacing:0}.chk input{width:20px;height:20px;margin:0;padding:0;accent-color:var(--acc)}
 .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c12{grid-column:span 12}
 @media(max-width:620px){.c3,.c4,.c5{grid-column:span 6}.c6{grid-column:span 12}.panel{padding:18px}}
+.grid>*{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;min-height:48px;display:block;line-height:1.3}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.3em}
+input[type=date]::-webkit-datetime-edit{padding:0}
+@media(max-width:620px){.grid>.dt{grid-column:span 12}}
 label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin:0 0 6px}
 label .mut{font-size:inherit;text-transform:none;letter-spacing:.04em}
 input,textarea,select{width:100%;background:var(--field);color:var(--txt);border:1px solid var(--fline);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px}
@@ -224,12 +229,12 @@ b.forEach(function(x){x.onclick=function(){var t=x.dataset.t;if(t==="auto"){dele
   <section class="panel" id="addpanel">
     <h2>1 · Añade tus vuelos</h2>
     <div class="grid">
-      <div class="c3"><label for="fDate">Fecha <span class="mut">(opcional)</span></label><input id="fDate" type="date"></div>
+      <div class="c3 dt"><label for="fDate">Fecha <span class="mut">(opcional)</span></label><input id="fDate" type="date"></div>
       <div class="c3 ac"><label for="fO">Origen</label><input id="fO" placeholder="MAD o Madrid" autocomplete="off"><ul hidden></ul></div>
       <div class="c3 ac"><label for="fT">Destino</label><input id="fT" placeholder="BCN o Barcelona" autocomplete="off"><ul hidden></ul></div>
       <div class="c3 ac"><label for="fA">Aerolínea</label><input id="fA" placeholder="Iberia" autocomplete="off"><ul hidden></ul></div>
       <div class="c3" style="display:flex;align-items:flex-end"><label class="chk"><input type="checkbox" id="fRT">Ida y vuelta</label></div>
-      <div class="c3" id="retWrap" hidden><label for="fDate2">Fecha de vuelta <span class="mut">(opcional)</span></label><input id="fDate2" type="date"></div>
+      <div class="c3 dt" id="retWrap" hidden><label for="fDate2">Fecha de vuelta <span class="mut">(opcional)</span></label><input id="fDate2" type="date"></div>
       <div class="c12"><button class="btn" id="addBtn" style="width:100%">Añadir vuelo</button></div>
     </div>
     <div class="msg" id="addMsg"></div>
