@@ -160,44 +160,46 @@ footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:v
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
   :root[data-theme=dark]{--paper:#1c1916;--card:#25211d;--txt:#efe6d3;--ink:#efe6d3;--acc:#f07a3a;--acc2:#ff9a5c;--line:#3a332c;--mut:#b3a796;--field:#2a2521;--fline:#4d4339;--ok:#7cc48a;--err:#ff8a80}
-  html[data-theme=dark] .art{background:#1c1916}
-  html[data-theme=dark] .art svg{background:#f3ead8;filter:invert(1) hue-rotate(180deg) brightness(1.18) contrast(1.05)}
-  html[data-theme=dark] .art svg.night{display:block;background:none;filter:none}
-  html[data-theme=dark] .night .strobe,html[data-theme=dark] .night .beacon,html[data-theme=dark] .night .land{display:inline}
-  html[data-theme=dark] .night .rwl{display:inline}
-  html[data-theme=dark] .nav-g .halo{fill:#35ff74;opacity:.55}html[data-theme=dark] .nav-g .core{fill:#dcffe6}
-  html[data-theme=dark] .nav-r .halo{fill:#ff3426;opacity:.55}html[data-theme=dark] .nav-r .core{fill:#ffd9d4}
-  html[data-theme=dark] .gust{opacity:.6}
-  html[data-theme=dark] .ln.hair{opacity:1}
-  html[data-theme=dark] .cloud .ln{stroke-width:2}
-  html[data-theme=dark] .btn{color:#1c1916}
-  html[data-theme=dark] .btn:hover{background:#fff8ea}
-  html[data-theme=dark] .btn[disabled]:hover{background:var(--ink)}
-  html[data-theme=dark] .btn.big,html[data-theme=dark] .btn.ig{color:#1c1916}
-  html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:#8a7f70}
-  html[data-theme=dark] .ac li.on,html[data-theme=dark] .ac li:hover{background:#3a2a1c}
-  html[data-theme=dark] code{background:#332c25}
-  html[data-theme=dark] .slide canvas{box-shadow:0 14px 30px -16px #000}
+  :where(html[data-theme=dark]) .art{background:#1c1916}
+  :where(html[data-theme=dark]) .art svg{background:#f3ead8;filter:invert(1) hue-rotate(180deg) brightness(1.18) contrast(1.05)}
+  :where(html[data-theme=dark]) .art svg.night{display:block;background:none;filter:none}
+  :where(html[data-theme=dark]) .night .strobe,:where(html[data-theme=dark]) .night .beacon,:where(html[data-theme=dark]) .night .land{display:inline}
+  :where(html[data-theme=dark]) .night .rwl{display:inline}
+  :where(html[data-theme=dark]) .btn.alt:hover{background:var(--field);border-color:var(--ink)}
+  :where(html[data-theme=dark]) .nav-g .halo{fill:#35ff74;opacity:.55}:where(html[data-theme=dark]) .nav-g .core{fill:#dcffe6}
+  :where(html[data-theme=dark]) .nav-r .halo{fill:#ff3426;opacity:.55}:where(html[data-theme=dark]) .nav-r .core{fill:#ffd9d4}
+  :where(html[data-theme=dark]) .gust{opacity:.6}
+  :where(html[data-theme=dark]) .ln.hair{opacity:1}
+  :where(html[data-theme=dark]) .cloud .ln{stroke-width:2}
+  :where(html[data-theme=dark]) .btn{color:#1c1916}
+  :where(html[data-theme=dark]) .btn:hover{background:#fff8ea}
+  :where(html[data-theme=dark]) .btn[disabled]:hover{background:var(--ink)}
+  :where(html[data-theme=dark]) .btn.big,:where(html[data-theme=dark]) .btn.ig{color:#1c1916}
+  :where(html[data-theme=dark]) input::placeholder,:where(html[data-theme=dark]) textarea::placeholder{color:#8a7f70}
+  :where(html[data-theme=dark]) .ac li.on,:where(html[data-theme=dark]) .ac li:hover{background:#3a2a1c}
+  :where(html[data-theme=dark]) code{background:#332c25}
+  :where(html[data-theme=dark]) .slide canvas{box-shadow:0 14px 30px -16px #000}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme=light]){--paper:#1c1916;--card:#25211d;--txt:#efe6d3;--ink:#efe6d3;--acc:#f07a3a;--acc2:#ff9a5c;--line:#3a332c;--mut:#b3a796;--field:#2a2521;--fline:#4d4339;--ok:#7cc48a;--err:#ff8a80}
-  html:not([data-theme=light]) .art{background:#1c1916}
-  html:not([data-theme=light]) .art svg{background:#f3ead8;filter:invert(1) hue-rotate(180deg) brightness(1.18) contrast(1.05)}
-  html:not([data-theme=light]) .art svg.night{display:block;background:none;filter:none}
-  html:not([data-theme=light]) .night .strobe,html:not([data-theme=light]) .night .beacon,html:not([data-theme=light]) .night .land{display:inline}
-  html:not([data-theme=light]) .night .rwl{display:inline}
-  html:not([data-theme=light]) .nav-g .halo{fill:#35ff74;opacity:.55}html:not([data-theme=light]) .nav-g .core{fill:#dcffe6}
-  html:not([data-theme=light]) .nav-r .halo{fill:#ff3426;opacity:.55}html:not([data-theme=light]) .nav-r .core{fill:#ffd9d4}
-  html:not([data-theme=light]) .gust{opacity:.6}
-  html:not([data-theme=light]) .ln.hair{opacity:1}
-  html:not([data-theme=light]) .cloud .ln{stroke-width:2}
-  html:not([data-theme=light]) .btn{color:#1c1916}
-  html:not([data-theme=light]) .btn:hover{background:#fff8ea}
-  html:not([data-theme=light]) .btn[disabled]:hover{background:var(--ink)}
-  html:not([data-theme=light]) .btn.big,html:not([data-theme=light]) .btn.ig{color:#1c1916}
-  html:not([data-theme=light]) input::placeholder,html:not([data-theme=light]) textarea::placeholder{color:#8a7f70}
-  html:not([data-theme=light]) .ac li.on,html:not([data-theme=light]) .ac li:hover{background:#3a2a1c}
-  html:not([data-theme=light]) code{background:#332c25}
-  html:not([data-theme=light]) .slide canvas{box-shadow:0 14px 30px -16px #000}
+  :where(html:not([data-theme=light])) .art{background:#1c1916}
+  :where(html:not([data-theme=light])) .art svg{background:#f3ead8;filter:invert(1) hue-rotate(180deg) brightness(1.18) contrast(1.05)}
+  :where(html:not([data-theme=light])) .art svg.night{display:block;background:none;filter:none}
+  :where(html:not([data-theme=light])) .night .strobe,:where(html:not([data-theme=light])) .night .beacon,:where(html:not([data-theme=light])) .night .land{display:inline}
+  :where(html:not([data-theme=light])) .night .rwl{display:inline}
+  :where(html:not([data-theme=light])) .btn.alt:hover{background:var(--field);border-color:var(--ink)}
+  :where(html:not([data-theme=light])) .nav-g .halo{fill:#35ff74;opacity:.55}:where(html:not([data-theme=light])) .nav-g .core{fill:#dcffe6}
+  :where(html:not([data-theme=light])) .nav-r .halo{fill:#ff3426;opacity:.55}:where(html:not([data-theme=light])) .nav-r .core{fill:#ffd9d4}
+  :where(html:not([data-theme=light])) .gust{opacity:.6}
+  :where(html:not([data-theme=light])) .ln.hair{opacity:1}
+  :where(html:not([data-theme=light])) .cloud .ln{stroke-width:2}
+  :where(html:not([data-theme=light])) .btn{color:#1c1916}
+  :where(html:not([data-theme=light])) .btn:hover{background:#fff8ea}
+  :where(html:not([data-theme=light])) .btn[disabled]:hover{background:var(--ink)}
+  :where(html:not([data-theme=light])) .btn.big,:where(html:not([data-theme=light])) .btn.ig{color:#1c1916}
+  :where(html:not([data-theme=light])) input::placeholder,:where(html:not([data-theme=light])) textarea::placeholder{color:#8a7f70}
+  :where(html:not([data-theme=light])) .ac li.on,:where(html:not([data-theme=light])) .ac li:hover{background:#3a2a1c}
+  :where(html:not([data-theme=light])) code{background:#332c25}
+  :where(html:not([data-theme=light])) .slide canvas{box-shadow:0 14px 30px -16px #000}
 }
 .theme{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px}
 .theme button{font:inherit;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);background:none;border:0;border-radius:999px;padding:5px 10px;cursor:pointer}
